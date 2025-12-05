@@ -1,52 +1,101 @@
-import React, { useEffect } from "react"
-import rigoImageUrl from "../assets/img/rigo-baby.jpg";
-import useGlobalReducer from "../hooks/useGlobalReducer.jsx";
+import React, { useState } from "react";
+import { login } from "../../services/fetch.js";
+import { useNavigate, Link } from "react-router-dom";
 
 export const Home = () => {
+  const [nombreUsuario, setNombreUsuario] = useState("");
+  const [claveAcceso, setClaveAcceso] = useState("");
+  const [mensajeError, setMensajeError] = useState("");
+  const [mensajeExito, setMensajeExito] = useState("");
 
-	const { store, dispatch } = useGlobalReducer()
+  const navegar = useNavigate();
+  const manejarEnvio = async (e) => {
+    e.preventDefault();
+    try {
+      const data = await login(nombreUsuario, claveAcceso);
 
-	const loadMessage = async () => {
-		try {
-			const backendUrl = import.meta.env.VITE_BACKEND_URL
+      setMensajeError("");
+      setMensajeExito("");
 
-			if (!backendUrl) throw new Error("VITE_BACKEND_URL is not defined in .env file")
+      if (!data.token) {
+        throw new Error("Respuesta de login inválida");
+      }
 
-			const response = await fetch(backendUrl + "/api/hello")
-			const data = await response.json()
+      localStorage.setItem("token", data.token);
 
-			if (response.ok) dispatch({ type: "set_hello", payload: data.message })
+      setMensajeExito("Inicio de sesión exitoso ✔");
+      console.log("Usuario logueado:", data);
 
-			return data
+      setTimeout(() => {
+        navegar("/area-privada");
+      }, 1000);
 
-		} catch (error) {
-			if (error.message) throw new Error(
-				`Could not fetch the message from the backend.
-				Please check if the backend is running and the backend port is public.`
-			);
-		}
+    } catch (err) {
+      setMensajeError("Credenciales incorrectas ❌");
+    }
+  };
 
-	}
+  return (
+    <div className="container mt-5">
+      <div className="row justify-content-center">
+        <div className="col-md-6 col-lg-4">
+          <div className="card shadow-sm">
+            <div className="card-body">
 
-	useEffect(() => {
-		loadMessage()
-	}, [])
+              <h3 className="card-title text-center mb-4">Iniciar Sesión</h3>
 
-	return (
-		<div className="text-center mt-5">
-			<h1 className="display-4">Hello Rigo!!</h1>
-			<p className="lead">
-				<img src={rigoImageUrl} className="img-fluid rounded-circle mb-3" alt="Rigo Baby" />
-			</p>
-			<div className="alert alert-info">
-				{store.message ? (
-					<span>{store.message}</span>
-				) : (
-					<span className="text-danger">
-						Loading message from the backend (make sure your python 🐍 backend is running)...
-					</span>
-				)}
-			</div>
-		</div>
-	);
-}; 
+              {mensajeError && (
+                <div className="alert alert-danger" role="alert">
+                  {mensajeError}
+                </div>
+              )}
+              {mensajeExito && (
+                <div className="alert alert-success" role="alert">
+                  {mensajeExito}
+                </div>
+              )}
+
+              <form onSubmit={manejarEnvio}>
+                <div className="mb-3">
+                  <label htmlFor="inputEmail" className="form-label">Correo Electrónico</label>
+                  <input
+                    type="email"
+                    className="form-control"
+                    id="inputEmail"
+                    placeholder="correo@ejemplo.com"
+                    value={nombreUsuario}
+                    onChange={(e) => setNombreUsuario(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label htmlFor="inputPassword" className="form-label">Contraseña</label>
+                  <input
+                    type="password"
+                    className="form-control"
+                    id="inputPassword"
+                    placeholder="**********"
+                    value={claveAcceso}
+                    onChange={(e) => setClaveAcceso(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <button className="btn btn-primary w-100 mt-3" type="submit">
+                  Entrar
+                </button>
+              </form>
+
+              <hr className="my-4" />
+
+              <p className="text-center text-muted">
+                ¿No tienes una cuenta? <Link to="/register">Regístrate aquí</Link>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
